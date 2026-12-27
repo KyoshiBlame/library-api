@@ -1,0 +1,76 @@
+@api = http://localhost:5080/api
+@json = application/json
+
+### Вход библиотекаря
+# @name admin
+POST {{api}}/auth/login
+Content-Type: {{json}}
+
+{"email":"admin@example.org","password":"Demo-Books-2026!"}
+
+### Добавить один экземпляр
+# @name book
+POST {{api}}/books
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: {{json}}
+
+{"title":"Собачье сердце","author_ids":[1],"category_ids":[1],"total_copies":1}
+
+### Зарегистрировать первого читателя
+POST {{api}}/auth/register
+Content-Type: {{json}}
+
+{"email":"anna@example.org","password":"Example-123","name":"Анна"}
+
+### Зарегистрировать второго читателя
+POST {{api}}/auth/register
+Content-Type: {{json}}
+
+{"email":"lev@example.org","password":"Example-456","name":"Лев"}
+
+### Вход Анны
+# @name anna
+POST {{api}}/auth/login
+Content-Type: {{json}}
+
+{"email":"anna@example.org","password":"Example-123"}
+
+### Вход Льва
+# @name lev
+POST {{api}}/auth/login
+Content-Type: {{json}}
+
+{"email":"lev@example.org","password":"Example-456"}
+
+### Анна забирает книгу
+# @name loan
+POST {{api}}/loans
+Authorization: Bearer {{anna.response.body.$.token}}
+Content-Type: {{json}}
+
+{"book_id":{{book.response.body.$.id}}}
+
+### Лев встаёт в очередь
+POST {{api}}/reservations
+Authorization: Bearer {{lev.response.body.$.token}}
+Content-Type: {{json}}
+
+{"book_id":{{book.response.body.$.id}}}
+
+### Анна возвращает книгу
+POST {{api}}/loans/{{loan.response.body.$.id}}/return
+Authorization: Bearer {{anna.response.body.$.token}}
+
+### Копия удерживается для Льва, available_copies равно нулю
+GET {{api}}/books?available=false
+
+### Лев получает книгу по брони
+POST {{api}}/loans
+Authorization: Bearer {{lev.response.body.$.token}}
+Content-Type: {{json}}
+
+{"book_id":{{book.response.body.$.id}}}
+
+### Проверить активную выдачу
+GET {{api}}/users/{{lev.response.body.$.user.id}}/loans?filter=active
+Authorization: Bearer {{lev.response.body.$.token}}
